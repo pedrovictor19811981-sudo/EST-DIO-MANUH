@@ -798,12 +798,16 @@
     }
 
     function getSupabaseHeaders() {
-      return {
-        "apikey": SUPABASE_CONFIG.anonKey,
-        "Authorization": `Bearer ${SUPABASE_CONFIG.anonKey}`,
+      const key = SUPABASE_CONFIG.anonKey;
+      const headers = {
+        "apikey": key,
         "Content-Type": "application/json",
         "Prefer": "return=representation"
       };
+      if (key && key.startsWith("eyJ")) {
+        headers["Authorization"] = `Bearer ${key}`;
+      }
+      return headers;
     }
 
     function normalizeRecord(row) {
