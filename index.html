@@ -749,656 +749,677 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "estudio_manuh_agendamentos_v1";
+    (function () {
+      const STORAGE_KEY = "estudio_manuh_agendamentos_v1";
 
-    const SUPABASE_CONFIG = {
-      enabled: true,
-      url: "https://axwmbibdyugajbgwppsf.supabase.co",
-      anonKey: "sb_publishable_ahXphScApytUuoMWCygF7g_LUHl23Tb",
-      table: "agendamentos_manuh"
-    };
-
-    const clientNameInput = document.getElementById("clientName");
-    const bookingDateInput = document.getElementById("bookingDate");
-    const horaInput = document.getElementById("horaInput");
-    const minutoInput = document.getElementById("minutoInput");
-    const servicePreset = document.getElementById("servicePreset");
-    const serviceText = document.getElementById("serviceText");
-    const servicePriceInput = document.getElementById("servicePrice");
-    const bookingForm = document.getElementById("bookingForm");
-    const conflictAlert = document.getElementById("conflictAlert");
-    const filterDateInput = document.getElementById("filterDate");
-    const btnShowAllDates = document.getElementById("btnShowAllDates");
-    const appointmentsList = document.getElementById("appointmentsList");
-    const periodSelect = document.getElementById("periodSelect");
-    const reportAnchorDate = document.getElementById("reportAnchorDate");
-    const reportSummaryText = document.getElementById("reportSummaryText");
-    const reportTableBody = document.getElementById("reportTableBody");
-    const btnPdfGeral = document.getElementById("btnPdfGeral");
-    const btnPdfFinanceiro = document.getElementById("btnPdfFinanceiro");
-
-    let showAllDates = false;
-    let currentAppointmentsCache = [];
-
-    function showBanner(msg, isError = false) {
-      if (!conflictAlert) return;
-      conflictAlert.textContent = msg;
-      conflictAlert.style.display = "block";
-      if (isError) {
-        conflictAlert.style.background = "rgba(239, 68, 68, 0.18)";
-        conflictAlert.style.borderColor = "#ef4444";
-        conflictAlert.style.color = "#fecaca";
-      } else {
-        conflictAlert.style.background = "rgba(34, 197, 94, 0.18)";
-        conflictAlert.style.borderColor = "#22c55e";
-        conflictAlert.style.color = "#dcfce7";
-      }
-    }
-
-    function hideBanner() {
-      if (!conflictAlert) return;
-      conflictAlert.style.display = "none";
-    }
-
-    function getTodayISO() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
-    function getHeaders() {
-      return {
-        "apikey": SUPABASE_CONFIG.anonKey,
-        "Content-Type": "application/json",
-        "Prefer": "return=representation"
+      const SUPABASE_CONFIG = {
+        enabled: true,
+        url: "https://axwmbibdyugajbgwppsf.supabase.co",
+        anonKey: "sb_publishable_ahXphScApytUuoMWCygF7g_LUHl23Tb",
+        table: "agendamentos_manuh"
       };
-    }
 
-    function normalizeRecord(row) {
-      return {
-        id: String(row.id),
-        clientName: row.clientName ?? row.client_name ?? "",
-        date: row.date ?? "",
-        time: row.time ?? "",
-        service: row.service ?? "",
-        price: Number(row.price ?? 0),
-        status: row.status || "agendado"
-      };
-    }
+      const clientNameInput = document.getElementById("clientName");
+      const bookingDateInput = document.getElementById("bookingDate");
+      const horaInput = document.getElementById("horaInput");
+      const minutoInput = document.getElementById("minutoInput");
+      const servicePreset = document.getElementById("servicePreset");
+      const serviceText = document.getElementById("serviceText");
+      const servicePriceInput = document.getElementById("servicePrice");
+      const bookingForm = document.getElementById("bookingForm");
+      const conflictAlert = document.getElementById("conflictAlert");
+      const filterDateInput = document.getElementById("filterDate");
+      const btnShowAllDates = document.getElementById("btnShowAllDates");
+      const appointmentsList = document.getElementById("appointmentsList");
+      const periodSelect = document.getElementById("periodSelect");
+      const reportAnchorDate = document.getElementById("reportAnchorDate");
+      const reportSummaryText = document.getElementById("reportSummaryText");
+      const reportTableBody = document.getElementById("reportTableBody");
+      const btnPdfGeral = document.getElementById("btnPdfGeral");
+      const btnPdfFinanceiro = document.getElementById("btnPdfFinanceiro");
 
-    function toDbPayload(item) {
-      return {
-        id: String(item.id),
-        client_name: item.clientName,
-        date: item.date,
-        time: item.time,
-        service: item.service,
-        price: Number(item.price || 0),
-        status: item.status || "agendado"
-      };
-    }
+      let showAllDates = false;
+      let currentAppointmentsCache = [];
 
-    async function fetchCloudAppointments() {
-      if (!SUPABASE_CONFIG.enabled) return null;
-      const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
-      const endpoint = `${base}/rest/v1/${SUPABASE_CONFIG.table}?select=*&order=date.asc,time.asc`;
-      const res = await fetch(endpoint, {
-        method: "GET",
-        headers: getHeaders()
-      });
-      const textBody = await res.text();
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${textBody || "sem detalhes"}`);
-      }
-      const rows = textBody ? JSON.parse(textBody) : [];
-      return Array.isArray(rows) ? rows.map(normalizeRecord) : [];
-    }
-
-    async function upsertCloudAppointment(item) {
-      if (!SUPABASE_CONFIG.enabled) return;
-      const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
-      const endpoint = `${base}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=id`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          ...getHeaders(),
-          "Prefer": "resolution=merge-duplicates,return=representation"
-        },
-        body: JSON.stringify(toDbPayload(item))
-      });
-      const textBody = await res.text();
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${textBody || "sem detalhes"}`);
-      }
-    }
-
-    async function deleteCloudAppointment(id) {
-      if (!SUPABASE_CONFIG.enabled) return;
-      const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
-      const endpoint = `${base}/rest/v1/${SUPABASE_CONFIG.table}?id=eq.${encodeURIComponent(id)}`;
-      const res = await fetch(endpoint, {
-        method: "DELETE",
-        headers: getHeaders()
-      });
-      const textBody = await res.text();
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${textBody || "sem detalhes"}`);
-      }
-    }
-
-    function loadAppointments() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        currentAppointmentsCache = Array.isArray(parsed) ? parsed.map(normalizeRecord) : [];
-        return currentAppointmentsCache;
-      } catch {
-        return currentAppointmentsCache;
-      }
-    }
-
-    function saveAppointments(list) {
-      const normalized = Array.isArray(list) ? list.map(normalizeRecord) : [];
-      currentAppointmentsCache = normalized;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-      } catch {}
-    }
-
-    async function syncFromCloud() {
-      if (!SUPABASE_CONFIG.enabled) return;
-      try {
-        const cloudList = await fetchCloudAppointments();
-        if (Array.isArray(cloudList)) {
-          currentAppointmentsCache = cloudList;
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudList));
-          } catch {}
-          refreshAll();
+      function showBanner(msg, isError) {
+        if (!conflictAlert) return;
+        conflictAlert.textContent = msg;
+        conflictAlert.style.display = "block";
+        if (isError) {
+          conflictAlert.style.background = "rgba(239, 68, 68, 0.18)";
+          conflictAlert.style.borderColor = "#ef4444";
+          conflictAlert.style.color = "#fecaca";
+        } else {
+          conflictAlert.style.background = "rgba(34, 197, 94, 0.18)";
+          conflictAlert.style.borderColor = "#22c55e";
+          conflictAlert.style.color = "#dcfce7";
         }
-      } catch (err) {
-        showBanner("Supabase: " + (err && err.message ? err.message : String(err)), true);
-      }
-    }
-
-    function formatBRL(value) {
-      return Number(value || 0).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL"
-      });
-    }
-
-    function formatDateBR(isoDate) {
-      if (!isoDate) return "";
-      const [y, m, d] = isoDate.split("-");
-      return `${d}/${m}/${y}`;
-    }
-
-    horaInput.addEventListener("input", () => {
-      horaInput.value = horaInput.value.replace(/\D/g, "").slice(0, 2);
-      if (horaInput.value.length === 2) {
-        let h = parseInt(horaInput.value, 10);
-        if (h > 23) h = 23;
-        horaInput.value = String(h).padStart(2, "0");
-        minutoInput.focus();
-      }
-    });
-
-    minutoInput.addEventListener("input", () => {
-      minutoInput.value = minutoInput.value.replace(/\D/g, "").slice(0, 2);
-      if (minutoInput.value.length === 2) {
-        let min = parseInt(minutoInput.value, 10);
-        if (min > 59) min = 59;
-        minutoInput.value = String(min).padStart(2, "0");
-      }
-    });
-
-    minutoInput.addEventListener("keydown", (e) => {
-      if (e.key === "Backspace" && minutoInput.value.length === 0) {
-        horaInput.focus();
-      }
-    });
-
-    function getFormattedTime() {
-      const hRaw = horaInput.value.replace(/\D/g, "");
-      const mRaw = minutoInput.value.replace(/\D/g, "");
-      if (!hRaw || !mRaw) return null;
-      const h = Math.min(23, Math.max(0, parseInt(hRaw, 10)));
-      const m = Math.min(59, Math.max(0, parseInt(mRaw, 10)));
-      const hh = String(h).padStart(2, "0");
-      const mm = String(m).padStart(2, "0");
-      horaInput.value = hh;
-      minutoInput.value = mm;
-      return `${hh}:${mm}`;
-    }
-
-    servicePreset.addEventListener("change", () => {
-      if (!servicePreset.value) return;
-      const current = serviceText.value.trim();
-      if (!current) {
-        serviceText.value = servicePreset.value;
-      } else if (!current.toLowerCase().includes(servicePreset.value.toLowerCase())) {
-        serviceText.value = `${current} + ${servicePreset.value}`;
-      }
-      serviceText.focus();
-    });
-
-    function getFilteredByPeriod(appointments, period, anchorISO) {
-      const [y, m, d] = anchorISO.split("-").map(Number);
-      const anchor = new Date(y, m - 1, d);
-
-      if (period === "dia") {
-        return appointments.filter((a) => a.date === anchorISO);
       }
 
-      if (period === "mes") {
-        const prefix = `${y}-${String(m).padStart(2, "0")}-`;
-        return appointments.filter((a) => a.date.startsWith(prefix));
+      function hideBanner() {
+        if (!conflictAlert) return;
+        conflictAlert.style.display = "none";
       }
 
-      const dayOfWeek = anchor.getDay();
-      const start = new Date(anchor);
-      start.setDate(anchor.getDate() - dayOfWeek);
-      start.setHours(0, 0, 0, 0);
-
-      const end = new Date(start);
-      end.setDate(start.getDate() + 6);
-      end.setHours(23, 59, 59, 999);
-
-      return appointments.filter((a) => {
-        const [ay, am, ad] = a.date.split("-").map(Number);
-        const dt = new Date(ay, am - 1, ad, 12, 0, 0);
-        return dt >= start && dt <= end;
-      });
-    }
-
-    function renderNextClient(appointments) {
-      const now = new Date();
-      const upcoming = appointments
-        .filter((a) => a.status === "agendado")
-        .map((a) => {
-          const [y, m, d] = a.date.split("-").map(Number);
-          const [hh, mm] = a.time.split(":").map(Number);
-          return { ...a, dt: new Date(y, m - 1, d, hh, mm, 0) };
-        })
-        .sort((a, b) => a.dt - b.dt);
-
-      const next = upcoming.find((item) => item.dt >= now) || upcoming[0];
-      const nameEl = document.getElementById("nextClientName");
-      const metaEl = document.getElementById("nextClientMeta");
-
-      if (!next) {
-        nameEl.textContent = "Nenhum cliente agendado";
-        metaEl.textContent = "Sem próximos atendimentos pendentes no momento";
-        return;
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + d;
       }
 
-      nameEl.textContent = next.clientName;
-      metaEl.textContent = `${formatDateBR(next.date)} às ${next.time} • ${next.service} • ${formatBRL(next.price)}`;
-    }
+      function getHeaders() {
+        return {
+          "apikey": SUPABASE_CONFIG.anonKey,
+          "Content-Type": "application/json",
+          "Prefer": "return=representation"
+        };
+      }
 
-    function renderStatsAndReport(appointments) {
-      const todayISO = getTodayISO();
-      const currentMonthPrefix = todayISO.slice(0, 7);
+      function normalizeRecord(row) {
+        return {
+          id: String(row.id),
+          clientName: row.clientName || row.client_name || "",
+          date: row.date || "",
+          time: row.time || "",
+          service: row.service || "",
+          price: Number(row.price || 0),
+          status: row.status || "agendado"
+        };
+      }
 
-      const concluidosHoje = appointments.filter(
-        (a) => a.date === todayISO && a.status === "concluido"
-      ).length;
+      function toDbPayload(item) {
+        return {
+          id: String(item.id),
+          client_name: item.clientName,
+          date: item.date,
+          time: item.time,
+          service: item.service,
+          price: Number(item.price || 0),
+          status: item.status || "agendado"
+        };
+      }
 
-      const concluidosMes = appointments.filter(
-        (a) => a.date.startsWith(currentMonthPrefix) && a.status === "concluido"
-      ).length;
-
-      document.getElementById("countHoje").textContent = concluidosHoje;
-      document.getElementById("countMes").textContent = concluidosMes;
-
-      const period = periodSelect.value;
-      const anchor = reportAnchorDate.value || todayISO;
-      const periodItems = getFilteredByPeriod(appointments, period, anchor).sort((a, b) =>
-        `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)
-      );
-
-      let totalConcluido = 0;
-      let totalAgendado = 0;
-      let qtdConcluido = 0;
-      let qtdFaltou = 0;
-
-      periodItems.forEach((item) => {
-        const val = Number(item.price || 0);
-        if (item.status === "concluido") {
-          totalConcluido += val;
-          qtdConcluido += 1;
-        } else if (item.status === "agendado") {
-          totalAgendado += val;
-        } else if (item.status === "faltou") {
-          qtdFaltou += 1;
+      async function fetchCloudAppointments() {
+        if (!SUPABASE_CONFIG.enabled || typeof fetch !== "function") return null;
+        const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
+        const endpoint = base + "/rest/v1/" + SUPABASE_CONFIG.table + "?select=*&order=date.asc,time.asc";
+        const res = await fetch(endpoint, {
+          method: "GET",
+          headers: getHeaders()
+        });
+        const textBody = await res.text();
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status + ": " + (textBody || "sem detalhes"));
         }
-      });
-
-      document.getElementById("valorConcluidoPeriod").textContent = formatBRL(totalConcluido);
-      document.getElementById("valorAgendadoPeriod").textContent = formatBRL(totalAgendado);
-
-      const labelMap = { dia: "Dia", semana: "Semana", mes: "Mês" };
-      reportSummaryText.textContent = `Período: ${labelMap[period]} (ref. ${formatDateBR(anchor)}) — ${periodItems.length} registro(s) | Concluídos: ${qtdConcluido} | Faltas: ${qtdFaltou}`;
-
-      reportTableBody.innerHTML = "";
-      if (periodItems.length === 0) {
-        reportTableBody.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">Nenhum registro neste período.</td></tr>`;
-        return;
+        const rows = textBody ? JSON.parse(textBody) : [];
+        return Array.isArray(rows) ? rows.map(normalizeRecord) : [];
       }
 
-      periodItems.forEach((item) => {
-        const tr = document.createElement("tr");
-        const statusLabel =
-          item.status === "concluido"
-            ? "Concluído"
-            : item.status === "faltou"
-            ? "Faltou"
-            : "Agendado";
-
-        tr.innerHTML = `
-          <td>${formatDateBR(item.date)}</td>
-          <td><strong>${item.time}</strong></td>
-          <td>${escapeHTML(item.clientName)}</td>
-          <td>${escapeHTML(item.service)}</td>
-          <td>${statusLabel}</td>
-          <td>${formatBRL(item.price)}</td>
-        `;
-        reportTableBody.appendChild(tr);
-      });
-    }
-
-    function renderAppointments(appointments) {
-      const sorted = [...appointments].sort((a, b) =>
-        `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)
-      );
-
-      const visible = showAllDates
-        ? sorted
-        : sorted.filter((a) => a.date === (filterDateInput.value || getTodayISO()));
-
-      appointmentsList.innerHTML = "";
-      if (visible.length === 0) {
-        appointmentsList.innerHTML = `<p style="color: var(--muted);">Nenhum agendamento para o filtro selecionado.</p>`;
-        return;
-      }
-
-      visible.forEach((item) => {
-        const div = document.createElement("div");
-        div.className = `appt-item status-${item.status}`;
-
-        const pillClass =
-          item.status === "concluido"
-            ? "pill-concluido"
-            : item.status === "faltou"
-            ? "pill-faltou"
-            : "pill-agendado";
-
-        const pillText =
-          item.status === "concluido"
-            ? "Concluído"
-            : item.status === "faltou"
-            ? "Faltou"
-            : "Agendado";
-
-        div.innerHTML = `
-          <div class="appt-main">
-            <div class="appt-client-line">
-              <span>${escapeHTML(item.clientName)}</span>
-              <span class="status-pill ${pillClass}">${pillText}</span>
-            </div>
-            <div class="appt-sub">
-              ${formatDateBR(item.date)} às <strong>${item.time}</strong> • ${escapeHTML(item.service)} • <strong>${formatBRL(item.price)}</strong>
-            </div>
-          </div>
-          <div class="appt-actions">
-            <button type="button" class="btn-status btn-s-agendado" data-action="status" data-id="${item.id}" data-status="agendado">Agendado</button>
-            <button type="button" class="btn-status btn-s-concluido" data-action="status" data-id="${item.id}" data-status="concluido">Concluído</button>
-            <button type="button" class="btn-status btn-s-faltou" data-action="status" data-id="${item.id}" data-status="faltou">Faltou</button>
-            <button type="button" class="btn-del" data-action="delete" data-id="${item.id}">Excluir</button>
-          </div>
-        `;
-        appointmentsList.appendChild(div);
-      });
-    }
-
-    appointmentsList.addEventListener("click", async (e) => {
-      const btn = e.target.closest("button[data-action]");
-      if (!btn) return;
-      const action = btn.getAttribute("data-action");
-      const id = btn.getAttribute("data-id");
-      if (!id) return;
-
-      if (action === "status") {
-        const newStatus = btn.getAttribute("data-status");
-        const list = loadAppointments();
-        const idx = list.findIndex((item) => item.id === id);
-        if (idx !== -1) {
-          list[idx].status = newStatus;
-          saveAppointments(list);
-          refreshAll();
-          try {
-            await upsertCloudAppointment(list[idx]);
-          } catch (err) {
-            showBanner("Erro ao atualizar status na nuvem: " + (err.message || err), true);
-          }
+      async function upsertCloudAppointment(item) {
+        if (!SUPABASE_CONFIG.enabled || typeof fetch !== "function") return;
+        const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
+        const endpoint = base + "/rest/v1/" + SUPABASE_CONFIG.table + "?on_conflict=id";
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: Object.assign({}, getHeaders(), {
+            "Prefer": "resolution=merge-duplicates,return=representation"
+          }),
+          body: JSON.stringify(toDbPayload(item))
+        });
+        const textBody = await res.text();
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status + ": " + (textBody || "sem detalhes"));
         }
-      } else if (action === "delete") {
-        const list = loadAppointments().filter((item) => item.id !== id);
-        saveAppointments(list);
-        refreshAll();
+      }
+
+      async function deleteCloudAppointment(id) {
+        if (!SUPABASE_CONFIG.enabled || typeof fetch !== "function") return;
+        const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
+        const endpoint = base + "/rest/v1/" + SUPABASE_CONFIG.table + "?id=eq." + encodeURIComponent(id);
+        const res = await fetch(endpoint, {
+          method: "DELETE",
+          headers: getHeaders()
+        });
+        const textBody = await res.text();
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status + ": " + (textBody || "sem detalhes"));
+        }
+      }
+
+      function loadAppointments() {
         try {
-          await deleteCloudAppointment(id);
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          currentAppointmentsCache = Array.isArray(parsed) ? parsed.map(normalizeRecord) : [];
+          return currentAppointmentsCache;
+        } catch (e) {
+          return currentAppointmentsCache;
+        }
+      }
+
+      function saveAppointments(list) {
+        const normalized = Array.isArray(list) ? list.map(normalizeRecord) : [];
+        currentAppointmentsCache = normalized;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+        } catch (e) {}
+      }
+
+      async function syncFromCloud() {
+        if (!SUPABASE_CONFIG.enabled) return;
+        try {
+          const cloudList = await fetchCloudAppointments();
+          if (Array.isArray(cloudList)) {
+            currentAppointmentsCache = cloudList;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudList));
+            } catch (e) {}
+            refreshAll();
+          }
         } catch (err) {
-          showBanner("Erro ao excluir na nuvem: " + (err.message || err), true);
+          showBanner("Supabase: " + (err && err.message ? err.message : String(err)), true);
         }
       }
-    });
 
-    function escapeHTML(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    bookingForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      hideBanner();
-
-      const clientName = clientNameInput.value.trim();
-      const date = bookingDateInput.value;
-      const time = getFormattedTime();
-      const service = serviceText.value.trim();
-      const price = parseFloat(servicePriceInput.value);
-
-      if (!clientName || !date || !time || !service || Number.isNaN(price)) {
-        showBanner("Preencha nome, dia, horário (HH:MM), serviço e valor corretamente.", true);
-        return;
+      function formatBRL(value) {
+        return Number(value || 0).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL"
+        });
       }
 
-      const list = loadAppointments();
-      const existing = list.find((a) => a.date === date && a.time === time);
-
-      if (existing) {
-        showBanner(`Esse dia (${formatDateBR(date)}) às ${time} já tem a cliente ${existing.clientName}! Escolha uma nova data ou horário.`, true);
-        return;
+      function formatDateBR(isoDate) {
+        if (!isoDate) return "";
+        const parts = isoDate.split("-");
+        if (parts.length !== 3) return isoDate;
+        return parts[2] + "/" + parts[1] + "/" + parts[0];
       }
 
-      const newItem = {
-        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 6),
-        clientName,
-        date,
-        time,
-        service,
-        price,
-        status: "agendado"
-      };
+      if (horaInput && minutoInput) {
+        horaInput.addEventListener("input", function () {
+          horaInput.value = horaInput.value.replace(/\D/g, "").slice(0, 2);
+          if (horaInput.value.length === 2) {
+            let h = parseInt(horaInput.value, 10);
+            if (h > 23) h = 23;
+            horaInput.value = String(h).padStart(2, "0");
+            minutoInput.focus();
+          }
+        });
 
-      list.push(newItem);
-      saveAppointments(list);
-      bookingForm.reset();
-      horaInput.value = "";
-      minutoInput.value = "";
-      bookingDateInput.value = date;
-      refreshAll();
+        minutoInput.addEventListener("input", function () {
+          minutoInput.value = minutoInput.value.replace(/\D/g, "").slice(0, 2);
+          if (minutoInput.value.length === 2) {
+            let min = parseInt(minutoInput.value, 10);
+            if (min > 59) min = 59;
+            minutoInput.value = String(min).padStart(2, "0");
+          }
+        });
 
-      try {
-        await upsertCloudAppointment(newItem);
-        showBanner("Salvo na nuvem com sucesso!", false);
-        setTimeout(() => hideBanner(), 2500);
-      } catch (err) {
-        showBanner("Salvo localmente, mas erro na nuvem: " + (err.message || err), true);
+        minutoInput.addEventListener("keydown", function (e) {
+          if (e.key === "Backspace" && minutoInput.value.length === 0) {
+            horaInput.focus();
+          }
+        });
       }
-    });
 
-    function openPrintablePDF(mode) {
-      const appointments = loadAppointments();
-      const period = periodSelect.value;
-      const anchor = reportAnchorDate.value || getTodayISO();
-      const items = getFilteredByPeriod(appointments, period, anchor).sort((a, b) =>
-        `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)
-      );
+      function getFormattedTime() {
+        if (!horaInput || !minutoInput) return null;
+        const hRaw = horaInput.value.replace(/\D/g, "");
+        const mRaw = minutoInput.value.replace(/\D/g, "");
+        if (!hRaw || !mRaw) return null;
+        const h = Math.min(23, Math.max(0, parseInt(hRaw, 10)));
+        const m = Math.min(59, Math.max(0, parseInt(mRaw, 10)));
+        const hh = String(h).padStart(2, "0");
+        const mm = String(m).padStart(2, "0");
+        horaInput.value = hh;
+        minutoInput.value = mm;
+        return hh + ":" + mm;
+      }
 
-      const periodNames = { dia: "Diário", semana: "Semanal", mes: "Mensal" };
-      const title =
-        mode === "geral"
-          ? `Estúdio MANUH — Relatório Geral (${periodNames[period]})`
-          : `Estúdio MANUH — Relatório Financeiro (${periodNames[period]})`;
+      if (servicePreset && serviceText) {
+        servicePreset.addEventListener("change", function () {
+          if (!servicePreset.value) return;
+          const current = serviceText.value.trim();
+          if (!current) {
+            serviceText.value = servicePreset.value;
+          } else if (!current.toLowerCase().includes(servicePreset.value.toLowerCase())) {
+            serviceText.value = current + " + " + servicePreset.value;
+          }
+          serviceText.focus();
+        });
+      }
 
-      let totalGeral = 0;
-      let totalConcluido = 0;
-      let totalAgendado = 0;
-      let totalFaltou = 0;
-      let qtdConcluido = 0;
-      let qtdFaltou = 0;
+      function getFilteredByPeriod(appointments, period, anchorISO) {
+        const parts = (anchorISO || getTodayISO()).split("-").map(Number);
+        const anchor = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
 
-      items.forEach((it) => {
-        const v = Number(it.price || 0);
-        totalGeral += v;
-        if (it.status === "concluido") {
-          totalConcluido += v;
-          qtdConcluido++;
-        } else if (it.status === "agendado") {
-          totalAgendado += v;
-        } else if (it.status === "faltou") {
-          totalFaltou += v;
-          qtdFaltou++;
+        if (period === "dia") {
+          return appointments.filter(function (a) { return a.date === anchorISO; });
         }
-      });
 
-      let rowsHTML = "";
-      if (mode === "geral") {
-        rowsHTML = items
-          .map(
-            (it) => `
-            <tr>
-              <td>${formatDateBR(it.date)}</td>
-              <td>${it.time}</td>
-              <td>${escapeHTML(it.clientName)}</td>
-              <td>${escapeHTML(it.service)}</td>
-              <td>${it.status.toUpperCase()}</td>
-              <td style="text-align:right;">${formatBRL(it.price)}</td>
-            </tr>`
-          )
-          .join("");
-      } else {
-        rowsHTML = items
-          .map(
-            (it) => `
-            <tr>
-              <td>${formatDateBR(it.date)} ${it.time}</td>
-              <td>${escapeHTML(it.clientName)}</td>
-              <td>${escapeHTML(it.service)}</td>
-              <td>${it.status.toUpperCase()}</td>
-              <td style="text-align:right;">${it.status === "concluido" ? formatBRL(it.price) : "R$ 0,00"}</td>
-              <td style="text-align:right;">${formatBRL(it.price)}</td>
-            </tr>`
-          )
-          .join("");
+        if (period === "mes") {
+          const prefix = parts[0] + "-" + String(parts[1] || 1).padStart(2, "0") + "-";
+          return appointments.filter(function (a) { return a.date.indexOf(prefix) === 0; });
+        }
+
+        const dayOfWeek = anchor.getDay();
+        const start = new Date(anchor);
+        start.setDate(anchor.getDate() - dayOfWeek);
+        start.setHours(0, 0, 0, 0);
+
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        end.setHours(23, 59, 59, 999);
+
+        return appointments.filter(function (a) {
+          const ap = a.date.split("-").map(Number);
+          const dt = new Date(ap[0], (ap[1] || 1) - 1, ap[2] || 1, 12, 0, 0);
+          return dt >= start && dt <= end;
+        });
       }
 
-      const summaryHTML =
-        mode === "geral"
-          ? `<p><strong>Data base:</strong> ${formatDateBR(anchor)} | <strong>Total de clientes/registros:</strong> ${items.length} | <strong>Soma dos valores:</strong> ${formatBRL(totalGeral)}</p>`
-          : `
-            <div style="display:flex; gap:20px; flex-wrap:wrap; margin:12px 0;">
-              <div><strong>Receita Concluída (${qtdConcluido} atend.):</strong> ${formatBRL(totalConcluido)}</div>
-              <div><strong>Valor Agendado (em aberto):</strong> ${formatBRL(totalAgendado)}</div>
-              <div><strong>Faltas (${qtdFaltou}):</strong> ${formatBRL(totalFaltou)}</div>
-              <div><strong>Valor Bruto Listado:</strong> ${formatBRL(totalGeral)}</div>
-            </div>
-          `;
+      function renderNextClient(appointments) {
+        const now = new Date();
+        const upcoming = appointments
+          .filter(function (a) { return a.status === "agendado"; })
+          .map(function (a) {
+            const dp = a.date.split("-").map(Number);
+            const tp = a.time.split(":").map(Number);
+            return Object.assign({}, a, {
+              dt: new Date(dp[0], (dp[1] || 1) - 1, dp[2] || 1, tp[0] || 0, tp[1] || 0, 0)
+            });
+          })
+          .sort(function (a, b) { return a.dt - b.dt; });
 
-      const headersHTML =
-        mode === "geral"
-          ? `<th>Data</th><th>Hora</th><th>Cliente</th><th>Serviço</th><th>Status</th><th style="text-align:right;">Valor</th>`
-          : `<th>Data / Hora</th><th>Cliente</th><th>Serviço</th><th>Status</th><th style="text-align:right;">Recebido (Concluído)</th><th style="text-align:right;">Valor Previsto</th>`;
+        const next = upcoming.find(function (item) { return item.dt >= now; }) || upcoming[0];
+        const nameEl = document.getElementById("nextClientName");
+        const metaEl = document.getElementById("nextClientMeta");
+        if (!nameEl || !metaEl) return;
 
-      const win = window.open("", "_blank");
-      win.document.write(`
-        <!DOCTYPE html>
-        <html lang="pt-BR">
-        <head>
-          <meta charset="UTF-8" />
-          <title>${title}</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 24px; color: #111; }
-            h1 { font-size: 20px; margin-bottom: 4px; }
-            p { color: #444; font-size: 13px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; }
-            th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
-            th { background: #f3f4f6; }
-          </style>
-        </head>
-        <body>
-          <h1>${title}</h1>
-          ${summaryHTML}
-          <table>
-            <thead><tr>${headersHTML}</tr></thead>
-            <tbody>${rowsHTML || `<tr><td colspan="6">Nenhum registro no período.</td></tr>`}</tbody>
-          </table>
-          <script>
-            window.onload = function() { window.print(); };
-          <\/script>
-        </body>
-        </html>
-      `);
-      win.document.close();
-    }
+        if (!next) {
+          nameEl.textContent = "Nenhum cliente agendado";
+          metaEl.textContent = "Sem próximos atendimentos pendentes no momento";
+          return;
+        }
 
-    btnPdfGeral.addEventListener("click", () => openPrintablePDF("geral"));
-    btnPdfFinanceiro.addEventListener("click", () => openPrintablePDF("financeiro"));
+        nameEl.textContent = next.clientName;
+        metaEl.textContent = formatDateBR(next.date) + " às " + next.time + " • " + next.service + " • " + formatBRL(next.price);
+      }
 
-    filterDateInput.addEventListener("change", () => {
-      showAllDates = false;
+      function renderStatsAndReport(appointments) {
+        const todayISO = getTodayISO();
+        const currentMonthPrefix = todayISO.slice(0, 7);
+
+        const concluidosHoje = appointments.filter(function (a) {
+          return a.date === todayISO && a.status === "concluido";
+        }).length;
+
+        const concluidosMes = appointments.filter(function (a) {
+          return a.date.indexOf(currentMonthPrefix) === 0 && a.status === "concluido";
+        }).length;
+
+        const countHojeEl = document.getElementById("countHoje");
+        const countMesEl = document.getElementById("countMes");
+        if (countHojeEl) countHojeEl.textContent = concluidosHoje;
+        if (countMesEl) countMesEl.textContent = concluidosMes;
+
+        const period = periodSelect ? periodSelect.value : "mes";
+        const anchor = (reportAnchorDate && reportAnchorDate.value) ? reportAnchorDate.value : todayISO;
+        const periodItems = getFilteredByPeriod(appointments, period, anchor).sort(function (a, b) {
+          return (a.date + " " + a.time).localeCompare(b.date + " " + b.time);
+        });
+
+        let totalConcluido = 0;
+        let totalAgendado = 0;
+        let qtdConcluido = 0;
+        let qtdFaltou = 0;
+
+        periodItems.forEach(function (item) {
+          const val = Number(item.price || 0);
+          if (item.status === "concluido") {
+            totalConcluido += val;
+            qtdConcluido += 1;
+          } else if (item.status === "agendado") {
+            totalAgendado += val;
+          } else if (item.status === "faltou") {
+            qtdFaltou += 1;
+          }
+        });
+
+        const valConcEl = document.getElementById("valorConcluidoPeriod");
+        const valAgEl = document.getElementById("valorAgendadoPeriod");
+        if (valConcEl) valConcEl.textContent = formatBRL(totalConcluido);
+        if (valAgEl) valAgEl.textContent = formatBRL(totalAgendado);
+
+        const labelMap = { dia: "Dia", semana: "Semana", mes: "Mês" };
+        if (reportSummaryText) {
+          reportSummaryText.textContent = "Período: " + (labelMap[period] || period) + " (ref. " + formatDateBR(anchor) + ") — " + periodItems.length + " registro(s) | Concluídos: " + qtdConcluido + " | Faltas: " + qtdFaltou;
+        }
+
+        if (!reportTableBody) return;
+        reportTableBody.innerHTML = "";
+        if (periodItems.length === 0) {
+          reportTableBody.innerHTML = '<tr><td colspan="6" style="color: var(--muted);">Nenhum registro neste período.</td></tr>';
+          return;
+        }
+
+        periodItems.forEach(function (item) {
+          const tr = document.createElement("tr");
+          const statusLabel =
+            item.status === "concluido"
+              ? "Concluído"
+              : item.status === "faltou"
+              ? "Faltou"
+              : "Agendado";
+
+          tr.innerHTML =
+            "<td>" + formatDateBR(item.date) + "</td>" +
+            "<td><strong>" + item.time + "</strong></td>" +
+            "<td>" + escapeHTML(item.clientName) + "</td>" +
+            "<td>" + escapeHTML(item.service) + "</td>" +
+            "<td>" + statusLabel + "</td>" +
+            "<td>" + formatBRL(item.price) + "</td>";
+          reportTableBody.appendChild(tr);
+        });
+      }
+
+      function renderAppointments(appointments) {
+        if (!appointmentsList) return;
+        const sorted = appointments.slice().sort(function (a, b) {
+          return (a.date + " " + a.time).localeCompare(b.date + " " + b.time);
+        });
+
+        const filterVal = (filterDateInput && filterDateInput.value) ? filterDateInput.value : getTodayISO();
+        const visible = showAllDates
+          ? sorted
+          : sorted.filter(function (a) { return a.date === filterVal; });
+
+        appointmentsList.innerHTML = "";
+        if (visible.length === 0) {
+          appointmentsList.innerHTML = '<p style="color: var(--muted);">Nenhum agendamento para o filtro selecionado.</p>';
+          return;
+        }
+
+        visible.forEach(function (item) {
+          const div = document.createElement("div");
+          div.className = "appt-item status-" + item.status;
+
+          const pillClass =
+            item.status === "concluido"
+              ? "pill-concluido"
+              : item.status === "faltou"
+              ? "pill-faltou"
+              : "pill-agendado";
+
+          const pillText =
+            item.status === "concluido"
+              ? "Concluído"
+              : item.status === "faltou"
+              ? "Faltou"
+              : "Agendado";
+
+          div.innerHTML =
+            '<div class="appt-main">' +
+              '<div class="appt-client-line">' +
+                "<span>" + escapeHTML(item.clientName) + "</span>" +
+                '<span class="status-pill ' + pillClass + '">' + pillText + "</span>" +
+              "</div>" +
+              '<div class="appt-sub">' +
+                formatDateBR(item.date) + " às <strong>" + item.time + "</strong> • " + escapeHTML(item.service) + " • <strong>" + formatBRL(item.price) + "</strong>" +
+              "</div>" +
+            "</div>" +
+            '<div class="appt-actions">' +
+              '<button type="button" class="btn-status btn-s-agendado" data-action="status" data-id="' + item.id + '" data-status="agendado">Agendado</button>' +
+              '<button type="button" class="btn-status btn-s-concluido" data-action="status" data-id="' + item.id + '" data-status="concluido">Concluído</button>' +
+              '<button type="button" class="btn-status btn-s-faltou" data-action="status" data-id="' + item.id + '" data-status="faltou">Faltou</button>' +
+              '<button type="button" class="btn-del" data-action="delete" data-id="' + item.id + '">Excluir</button>' +
+            "</div>";
+          appointmentsList.appendChild(div);
+        });
+      }
+
+      if (appointmentsList) {
+        appointmentsList.addEventListener("click", async function (e) {
+          const btn = e.target.closest("button[data-action]");
+          if (!btn) return;
+          const action = btn.getAttribute("data-action");
+          const id = btn.getAttribute("data-id");
+          if (!id) return;
+
+          if (action === "status") {
+            const newStatus = btn.getAttribute("data-status");
+            const list = loadAppointments();
+            const idx = list.findIndex(function (item) { return item.id === id; });
+            if (idx !== -1) {
+              list[idx].status = newStatus;
+              saveAppointments(list);
+              refreshAll();
+              try {
+                await upsertCloudAppointment(list[idx]);
+              } catch (err) {
+                showBanner("Erro ao atualizar status na nuvem: " + (err && err.message ? err.message : String(err)), true);
+              }
+            }
+          } else if (action === "delete") {
+            const list = loadAppointments().filter(function (item) { return item.id !== id; });
+            saveAppointments(list);
+            refreshAll();
+            try {
+              await deleteCloudAppointment(id);
+            } catch (err) {
+              showBanner("Erro ao excluir na nuvem: " + (err && err.message ? err.message : String(err)), true);
+            }
+          }
+        });
+      }
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      if (bookingForm) {
+        bookingForm.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          hideBanner();
+
+          const clientName = clientNameInput ? clientNameInput.value.trim() : "";
+          const date = bookingDateInput ? bookingDateInput.value : "";
+          const time = getFormattedTime();
+          const service = serviceText ? serviceText.value.trim() : "";
+          const price = servicePriceInput ? parseFloat(servicePriceInput.value) : NaN;
+
+          if (!clientName || !date || !time || !service || Number.isNaN(price)) {
+            showBanner("Preencha nome, dia, horário (HH:MM), serviço e valor corretamente.", true);
+            return;
+          }
+
+          const list = loadAppointments();
+          const existing = list.find(function (a) { return a.date === date && a.time === time; });
+
+          if (existing) {
+            showBanner("Esse dia (" + formatDateBR(date) + ") às " + time + " já tem a cliente " + existing.clientName + "! Escolha uma nova data ou horário.", true);
+            return;
+          }
+
+          const newItem = {
+            id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 6),
+            clientName: clientName,
+            date: date,
+            time: time,
+            service: service,
+            price: price,
+            status: "agendado"
+          };
+
+          list.push(newItem);
+          saveAppointments(list);
+          bookingForm.reset();
+          if (horaInput) horaInput.value = "";
+          if (minutoInput) minutoInput.value = "";
+          if (bookingDateInput) bookingDateInput.value = date;
+          refreshAll();
+
+          try {
+            await upsertCloudAppointment(newItem);
+            showBanner("Salvo na nuvem com sucesso!", false);
+            setTimeout(function () { hideBanner(); }, 2500);
+          } catch (err) {
+            showBanner("Salvo localmente, mas erro na nuvem: " + (err && err.message ? err.message : String(err)), true);
+          }
+        });
+      }
+
+      function openPrintablePDF(mode) {
+        const appointments = loadAppointments();
+        const period = periodSelect ? periodSelect.value : "mes";
+        const anchor = (reportAnchorDate && reportAnchorDate.value) ? reportAnchorDate.value : getTodayISO();
+        const items = getFilteredByPeriod(appointments, period, anchor).sort(function (a, b) {
+          return (a.date + " " + a.time).localeCompare(b.date + " " + b.time);
+        });
+
+        const periodNames = { dia: "Diário", semana: "Semanal", mes: "Mensal" };
+        const title =
+          mode === "geral"
+            ? "Estúdio MANUH — Relatório Geral (" + periodNames[period] + ")"
+            : "Estúdio MANUH — Relatório Financeiro (" + periodNames[period] + ")";
+
+        let totalGeral = 0;
+        let totalConcluido = 0;
+        let totalAgendado = 0;
+        let totalFaltou = 0;
+        let qtdConcluido = 0;
+        let qtdFaltou = 0;
+
+        items.forEach(function (it) {
+          const v = Number(it.price || 0);
+          totalGeral += v;
+          if (it.status === "concluido") {
+            totalConcluido += v;
+            qtdConcluido++;
+          } else if (it.status === "agendado") {
+            totalAgendado += v;
+          } else if (it.status === "faltou") {
+            totalFaltou += v;
+            qtdFaltou++;
+          }
+        });
+
+        let rowsHTML = "";
+        if (mode === "geral") {
+          rowsHTML = items
+            .map(function (it) {
+              return (
+                "<tr>" +
+                  "<td>" + formatDateBR(it.date) + "</td>" +
+                  "<td>" + it.time + "</td>" +
+                  "<td>" + escapeHTML(it.clientName) + "</td>" +
+                  "<td>" + escapeHTML(it.service) + "</td>" +
+                  "<td>" + it.status.toUpperCase() + "</td>" +
+                  '<td style="text-align:right;">' + formatBRL(it.price) + "</td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+        } else {
+          rowsHTML = items
+            .map(function (it) {
+              return (
+                "<tr>" +
+                  "<td>" + formatDateBR(it.date) + " " + it.time + "</td>" +
+                  "<td>" + escapeHTML(it.clientName) + "</td>" +
+                  "<td>" + escapeHTML(it.service) + "</td>" +
+                  "<td>" + it.status.toUpperCase() + "</td>" +
+                  '<td style="text-align:right;">' + (it.status === "concluido" ? formatBRL(it.price) : "R$ 0,00") + "</td>" +
+                  '<td style="text-align:right;">' + formatBRL(it.price) + "</td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+        }
+
+        const summaryHTML =
+          mode === "geral"
+            ? "<p><strong>Data base:</strong> " + formatDateBR(anchor) + " | <strong>Total de clientes/registros:</strong> " + items.length + " | <strong>Soma dos valores:</strong> " + formatBRL(totalGeral) + "</p>"
+            : '<div style="display:flex; gap:20px; flex-wrap:wrap; margin:12px 0;">' +
+                "<div><strong>Receita Concluída (" + qtdConcluido + " atend.):</strong> " + formatBRL(totalConcluido) + "</div>" +
+                "<div><strong>Valor Agendado (em aberto):</strong> " + formatBRL(totalAgendado) + "</div>" +
+                "<div><strong>Faltas (" + qtdFaltou + "):</strong> " + formatBRL(totalFaltou) + "</div>" +
+                "<div><strong>Valor Bruto Listado:</strong> " + formatBRL(totalGeral) + "</div>" +
+              "</div>";
+
+        const headersHTML =
+          mode === "geral"
+            ? '<th>Data</th><th>Hora</th><th>Cliente</th><th>Serviço</th><th>Status</th><th style="text-align:right;">Valor</th>'
+            : '<th>Data / Hora</th><th>Cliente</th><th>Serviço</th><th>Status</th><th style="text-align:right;">Recebido (Concluído)</th><th style="text-align:right;">Valor Previsto</th>';
+
+        const win = window.open("", "_blank");
+        if (!win) return;
+        win.document.write(
+          "<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8' /><title>" +
+            title +
+            "</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111;}h1{font-size:20px;margin-bottom:4px;}p{color:#444;font-size:13px;}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px;}th,td{border:1px solid #ccc;padding:8px;text-align:left;}th{background:#f3f4f6;}</style></head><body><h1>" +
+            title +
+            "</h1>" +
+            summaryHTML +
+            "<table><thead><tr>" +
+            headersHTML +
+            "</tr></thead><tbody>" +
+            (rowsHTML || '<tr><td colspan="6">Nenhum registro no período.</td></tr>') +
+            "</tbody></table></body></html>"
+        );
+        win.document.close();
+        win.focus();
+        setTimeout(function () {
+          try { win.print(); } catch (e) {}
+        }, 250);
+      }
+
+      if (btnPdfGeral) {
+        btnPdfGeral.addEventListener("click", function () { openPrintablePDF("geral"); });
+      }
+      if (btnPdfFinanceiro) {
+        btnPdfFinanceiro.addEventListener("click", function () { openPrintablePDF("financeiro"); });
+      }
+
+      if (filterDateInput) {
+        filterDateInput.addEventListener("change", function () {
+          showAllDates = false;
+          refreshAll();
+        });
+      }
+      if (btnShowAllDates) {
+        btnShowAllDates.addEventListener("click", function () {
+          showAllDates = true;
+          refreshAll();
+        });
+      }
+      if (periodSelect) {
+        periodSelect.addEventListener("change", refreshAll);
+      }
+      if (reportAnchorDate) {
+        reportAnchorDate.addEventListener("change", refreshAll);
+      }
+
+      function refreshAll() {
+        const list = loadAppointments();
+        renderNextClient(list);
+        renderStatsAndReport(list);
+        renderAppointments(list);
+      }
+
+      const today = getTodayISO();
+      if (bookingDateInput) bookingDateInput.value = today;
+      if (filterDateInput) filterDateInput.value = today;
+      if (reportAnchorDate) reportAnchorDate.value = today;
       refreshAll();
-    });
-
-    btnShowAllDates.addEventListener("click", () => {
-      showAllDates = true;
-      refreshAll();
-    });
-
-    periodSelect.addEventListener("change", refreshAll);
-    reportAnchorDate.addEventListener("change", refreshAll);
-
-    function refreshAll() {
-      const list = loadAppointments();
-      renderNextClient(list);
-      renderStatsAndReport(list);
-      renderAppointments(list);
-    }
-
-    const today = getTodayISO();
-    bookingDateInput.value = today;
-    filterDateInput.value = today;
-    reportAnchorDate.value = today;
-    refreshAll();
-    syncFromCloud();
+      syncFromCloud();
+    })();
   </script>
 </body>
 </html>
