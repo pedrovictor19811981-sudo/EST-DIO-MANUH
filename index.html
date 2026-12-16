@@ -561,7 +561,7 @@
 </head>
 <body>
   <div class="container">
-    <!-- MENU + PRÓXIMO CLIENTE EM VERDE -->
+    <!-- MENU + PRÓXIMO CLIENTE VERDE -->
     <header class="top-bar no-print" id="menu">
       <div class="brand-menu">
         <div>
@@ -751,7 +751,13 @@
   <script>
     const STORAGE_KEY = "estudio_manuh_agendamentos_v1";
 
-    const bookingForm = document.getElementById("bookingForm");
+    const SUPABASE_CONFIG = {
+      enabled: true,
+      url: "https://axwmbibdyugajbgwppsf.supabase.co",
+      anonKey: "sb_publishable_ahXphScApytUuoMWCygF7g_LUHl23Tb",
+      table: "agendamentos_manuh"
+    };
+
     const clientNameInput = document.getElementById("clientName");
     const bookingDateInput = document.getElementById("bookingDate");
     const horaInput = document.getElementById("horaInput");
@@ -759,21 +765,20 @@
     const servicePreset = document.getElementById("servicePreset");
     const serviceText = document.getElementById("serviceText");
     const servicePriceInput = document.getElementById("servicePrice");
+    const bookingForm = document.getElementById("bookingForm");
     const conflictAlert = document.getElementById("conflictAlert");
-
     const filterDateInput = document.getElementById("filterDate");
     const btnShowAllDates = document.getElementById("btnShowAllDates");
     const appointmentsList = document.getElementById("appointmentsList");
-
     const periodSelect = document.getElementById("periodSelect");
     const reportAnchorDate = document.getElementById("reportAnchorDate");
-    const reportTableBody = document.getElementById("reportTableBody");
     const reportSummaryText = document.getElementById("reportSummaryText");
-
+    const reportTableBody = document.getElementById("reportTableBody");
     const btnPdfGeral = document.getElementById("btnPdfGeral");
     const btnPdfFinanceiro = document.getElementById("btnPdfFinanceiro");
 
     let showAllDates = false;
+    let currentAppointmentsCache = [];
 
     function getTodayISO() {
       const now = new Date();
@@ -783,17 +788,123 @@
       return `${y}-${m}-${d}`;
     }
 
+    function isCloudActive() {
+      return Boolean(
+        SUPABASE_CONFIG.enabled &&
+        SUPABASE_CONFIG.url &&
+        SUPABASE_CONFIG.anonKey &&
+        SUPABASE_CONFIG.table
+      );
+    }
+
+    function getSupabaseHeaders() {
+      return {
+        "apikey": SUPABASE_CONFIG.anonKey,
+        "Authorization": `Bearer ${SUPABASE_CONFIG.anonKey}`,
+        "Content-Type": "application/json",
+        "Prefer": "return=representation"
+      };
+    }
+
+    function normalizeRecord(row) {
+      return {
+        id: String(row.id),
+        clientName: row.clientName ?? row.client_name ?? "",
+        date: row.date ?? "",
+        time: row.time ?? "",
+        service: row.service ?? "",
+        price: Number(row.price ?? 0),
+        status: row.status || "agendado"
+      };
+    }
+
+    function toDbPayload(item) {
+      return {
+        id: String(item.id),
+        client_name: item.clientName,
+        date: item.date,
+        time: item.time,
+        service: item.service,
+        price: Number(item.price || 0),
+        status: item.status || "agendado"
+      };
+    }
+
+    async function fetchCloudAppointments() {
+      if (!isCloudActive()) return null;
+      const endpoint = `${SUPABASE_CONFIG.url.replace(/\/+$/, "")}/rest/v1/${SUPABASE_CONFIG.table}?select=*&order=date.asc,time.asc`;
+      const res = await fetch(endpoint, {
+        method: "GET",
+        headers: getSupabaseHeaders()
+      });
+      if (!res.ok) {
+        throw new Error(`Erro ao ler nuvem (${res.status})`);
+      }
+      const rows = await res.json();
+      return Array.isArray(rows) ? rows.map(normalizeRecord) : [];
+    }
+
+    async function upsertCloudAppointment(item) {
+      if (!isCloudActive()) return;
+      const endpoint = `${SUPABASE_CONFIG.url.replace(/\/+$/, "")}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=id`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          ...getSupabaseHeaders(),
+          "Prefer": "resolution=merge-duplicates,return=representation"
+        },
+        body: JSON.stringify(toDbPayload(item))
+      });
+      if (!res.ok) {
+        throw new Error(`Erro ao salvar na nuvem (${res.status})`);
+      }
+    }
+
+    async function deleteCloudAppointment(id) {
+      if (!isCloudActive()) return;
+      const endpoint = `${SUPABASE_CONFIG.url.replace(/\/+$/, "")}/rest/v1/${SUPABASE_CONFIG.table}?id=eq.${encodeURIComponent(id)}`;
+      const res = await fetch(endpoint, {
+        method: "DELETE",
+        headers: getSupabaseHeaders()
+      });
+      if (!res.ok) {
+        throw new Error(`Erro ao excluir na nuvem (${res.status})`);
+      }
+    }
+
     function loadAppointments() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
+        const parsed = raw ? JSON.parse(raw) : [];
+        currentAppointmentsCache = Array.isArray(parsed) ? parsed.map(normalizeRecord) : [];
+        return currentAppointmentsCache;
       } catch {
-        return [];
+        return currentAppointmentsCache;
       }
     }
 
     function saveAppointments(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      const normalized = Array.isArray(list) ? list.map(normalizeRecord) : [];
+      currentAppointmentsCache = normalized;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      } catch {}
+    }
+
+    async function syncFromCloud() {
+      if (!isCloudActive()) return;
+      try {
+        const cloudList = await fetchCloudAppointments();
+        if (Array.isArray(cloudList)) {
+          currentAppointmentsCache = cloudList;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudList));
+          } catch {}
+          refreshAll();
+        }
+      } catch (err) {
+        console.warn("Sincronização com nuvem falhou, usando cache local:", err);
+      }
     }
 
     function formatBRL(value) {
@@ -809,7 +920,6 @@
       return `${d}/${m}/${y}`;
     }
 
-    /* HORA E MINUTO COM ":" FIXO */
     horaInput.addEventListener("input", () => {
       horaInput.value = horaInput.value.replace(/\D/g, "").slice(0, 2);
       if (horaInput.value.length === 2) {
@@ -848,7 +958,6 @@
       return `${hh}:${mm}`;
     }
 
-    /* DROPDOWN + DIGITAÇÃO LIVRE NA MESMA CAIXA DE SERVIÇO */
     servicePreset.addEventListener("change", () => {
       if (!servicePreset.value) return;
       const current = serviceText.value.trim();
@@ -860,7 +969,6 @@
       serviceText.focus();
     });
 
-    /* FILTRO POR PERÍODO (DIA / SEMANA / MÊS) */
     function getFilteredByPeriod(appointments, period, anchorISO) {
       const [y, m, d] = anchorISO.split("-").map(Number);
       const anchor = new Date(y, m - 1, d);
@@ -890,7 +998,6 @@
       });
     }
 
-    /* PRÓXIMO CLIENTE VERDE */
     function renderNextClient(appointments) {
       const now = new Date();
       const upcoming = appointments
@@ -916,7 +1023,6 @@
       metaEl.textContent = `${formatDateBR(next.date)} às ${next.time} • ${next.service} • ${formatBRL(next.price)}`;
     }
 
-    /* CONTADORES DIA E MÊS + VALORES DO PERÍODO */
     function renderStatsAndReport(appointments) {
       const todayISO = getTodayISO();
       const currentMonthPrefix = todayISO.slice(0, 7);
@@ -988,7 +1094,6 @@
       });
     }
 
-    /* LISTA DE AGENDAMENTOS COM BOTÕES AO LADO DO NOME */
     function renderAppointments(appointments) {
       const sorted = [...appointments].sort((a, b) =>
         `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)
@@ -1051,24 +1156,33 @@
         .replace(/"/g, "&quot;");
     }
 
-    window.setStatus = function (id, newStatus) {
+    window.setStatus = async function (id, newStatus) {
       const list = loadAppointments();
       const idx = list.findIndex((item) => item.id === id);
       if (idx !== -1) {
         list[idx].status = newStatus;
         saveAppointments(list);
         refreshAll();
+        try {
+          await upsertCloudAppointment(list[idx]);
+        } catch (err) {
+          console.warn("Erro ao atualizar status na nuvem:", err);
+        }
       }
     };
 
-    window.deleteAppointment = function (id) {
+    window.deleteAppointment = async function (id) {
       const list = loadAppointments().filter((item) => item.id !== id);
       saveAppointments(list);
       refreshAll();
+      try {
+        await deleteCloudAppointment(id);
+      } catch (err) {
+        console.warn("Erro ao excluir na nuvem:", err);
+      }
     };
 
-    /* BLOQUEIO DE CONFLITO MESMO DIA E HORÁRIO */
-    bookingForm.addEventListener("submit", (e) => {
+    bookingForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       conflictAlert.style.display = "none";
 
@@ -1093,7 +1207,7 @@
         return;
       }
 
-      list.push({
+      const newItem = {
         id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 6),
         clientName,
         date,
@@ -1101,17 +1215,23 @@
         service,
         price,
         status: "agendado"
-      });
+      };
 
+      list.push(newItem);
       saveAppointments(list);
       bookingForm.reset();
       horaInput.value = "";
       minutoInput.value = "";
       bookingDateInput.value = date;
       refreshAll();
+
+      try {
+        await upsertCloudAppointment(newItem);
+      } catch (err) {
+        console.warn("Erro ao salvar agendamento na nuvem:", err);
+      }
     });
 
-    /* GERAÇÃO DE PDF (RELATÓRIO GERAL vs RELATÓRIO FINANCEIRO) */
     function openPrintablePDF(mode) {
       const appointments = loadAppointments();
       const period = periodSelect.value;
@@ -1250,12 +1370,12 @@
       renderAppointments(list);
     }
 
-    // Inicialização
     const today = getTodayISO();
     bookingDateInput.value = today;
     filterDateInput.value = today;
     reportAnchorDate.value = today;
     refreshAll();
+    syncFromCloud();
   </script>
 </body>
 </html>
