@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Estúdio MANUELA RIBEIRO — Agenda & Gestão</title>
+  <title>Estúdio MANOELA ALMEIDA — Agenda & Gestão</title>
   <style>
     :root {
       --bg: #2c3038;
@@ -42,7 +42,6 @@
       margin: 0 auto;
     }
 
-    /* TOP MENU + PRÓXIMO CLIENTE VERDE */
     .top-bar {
       display: grid;
       grid-template-columns: 1.1fr 1fr;
@@ -65,13 +64,15 @@
     @keyframes manuhGlow {
       0%, 100% {
         text-shadow:
-          0 0 8px rgba(255, 130, 185, 0.65),
-          0 0 18px rgba(224, 109, 159, 0.4);
+          0 0 8px rgba(255, 130, 185, 0.75),
+          0 0 18px rgba(224, 109, 159, 0.55),
+          0 0 30px rgba(255, 210, 230, 0.35);
       }
       50% {
         text-shadow:
-          0 0 12px rgba(255, 130, 185, 0.9),
-          0 0 24px rgba(224, 109, 159, 0.65);
+          0 0 12px rgba(255, 165, 205, 0.95),
+          0 0 26px rgba(224, 109, 159, 0.8),
+          0 0 42px rgba(255, 230, 240, 0.55);
       }
     }
 
@@ -97,8 +98,7 @@
       letter-spacing: 1px;
       text-transform: uppercase;
       font-style: normal;
-      color: #ff82b9;
-      animation: manuhGlow 2.6s ease-in-out infinite;
+      color: #f5f7fa;
     }
 
     .brand-sub {
@@ -167,7 +167,6 @@
       margin-top: 4px;
     }
 
-    /* CARDS & FORM */
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -214,7 +213,6 @@
       border-color: var(--accent);
     }
 
-    /* HORA COM ":" FIXO */
     .fixed-colon-time {
       display: flex;
       align-items: center;
@@ -248,7 +246,6 @@
       user-select: none;
     }
 
-    /* SERVIÇO (DROPDOWN + TEXTO LIVRE NA MESMA CAIXA) */
     .service-combo {
       display: flex;
       gap: 6px;
@@ -326,7 +323,6 @@
       background: #15803d;
     }
 
-    /* RESUMO DIA / MÊS */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -352,7 +348,6 @@
       margin-top: 4px;
     }
 
-    /* AGENDA LIST */
     .filters-row {
       display: flex;
       flex-wrap: wrap;
@@ -380,17 +375,9 @@
       gap: 12px;
     }
 
-    .appt-item.status-agendado {
-      border-left-color: var(--orange);
-    }
-
-    .appt-item.status-concluido {
-      border-left-color: var(--green);
-    }
-
-    .appt-item.status-faltou {
-      border-left-color: var(--red);
-    }
+    .appt-item.status-agendado { border-left-color: var(--orange); }
+    .appt-item.status-concluido { border-left-color: var(--green); }
+    .appt-item.status-faltou { border-left-color: var(--red); }
 
     .appt-main {
       display: flex;
@@ -487,7 +474,6 @@
       border-color: #ef4444;
     }
 
-    /* RELATÓRIO TABELA */
     .report-table-wrap {
       overflow-x: auto;
       margin-top: 12px;
@@ -528,7 +514,6 @@
       gap: 10px;
     }
 
-    /* PRINT / PDF STYLES */
     @media print {
       body {
         background: #fff;
@@ -559,11 +544,10 @@
 </head>
 <body>
   <div class="container">
-    <!-- MENU + PRÓXIMO CLIENTE VERDE -->
     <header class="top-bar no-print" id="menu">
       <div class="brand-menu">
         <div>
-          <div class="brand-title"><span class="estudio-normal">ESTÚDIO</span> <span class="manuh-luz">MANUELA RIBEIRO</span></div>
+          <div class="brand-title"><span class="estudio-normal">ESTÚDIO</span> <span class="manuh-luz">MANOELA ALMEIDA</span></div>
           <div class="brand-sub">Salão de Beleza • Gestão de Agenda, Serviços e Relatórios</div>
         </div>
         <nav class="nav-links">
@@ -580,7 +564,6 @@
       </div>
     </header>
 
-    <!-- CONTADORES DIA E MÊS -->
     <section class="stats-grid no-print">
       <div class="stat-card">
         <div class="stat-label">Clientes Atendidos Hoje (Concluídos)</div>
@@ -600,9 +583,8 @@
       </div>
     </section>
 
-    <!-- FORMULÁRIO DE AGENDAMENTO -->
     <section class="card no-print" id="novo-agendamento">
-      <h2>Novo Agendamento — Estúdio MANUH</h2>
+      <h2>Novo Agendamento</h2>
       <form id="bookingForm">
         <div class="form-grid">
           <div class="field">
@@ -618,25 +600,9 @@
           <div class="field">
             <label for="horaInput">Horário (: fixo)</label>
             <div class="fixed-colon-time" title="Digite hora (00-23) e minuto (00-59)">
-              <input
-                type="text"
-                id="horaInput"
-                inputmode="numeric"
-                maxlength="2"
-                placeholder="HH"
-                aria-label="Hora"
-                required
-              />
+              <input type="text" id="horaInput" inputmode="numeric" maxlength="2" placeholder="HH" aria-label="Hora" required />
               <span class="colon-fixo">:</span>
-              <input
-                type="text"
-                id="minutoInput"
-                inputmode="numeric"
-                maxlength="2"
-                placeholder="MM"
-                aria-label="Minuto"
-                required
-              />
+              <input type="text" id="minutoInput" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Minuto" required />
             </div>
           </div>
 
@@ -651,35 +617,21 @@
                 <option value="Hidratar">Hidratar</option>
                 <option value="Escova / Corte">Escova / Corte</option>
               </select>
-              <input
-                type="text"
-                id="serviceText"
-                placeholder="Ex.: Progressiva + Corte ou digite o serviço..."
-                required
-              />
+              <input type="text" id="serviceText" placeholder="Ex.: Progressiva + Corte ou digite o serviço..." required />
             </div>
           </div>
 
           <div class="field">
             <label for="servicePrice">Valor Cobrado (R$)</label>
-            <input
-              type="number"
-              id="servicePrice"
-              step="0.01"
-              min="0"
-              placeholder="0,00"
-              required
-            />
+            <input type="number" id="servicePrice" step="0.01" min="0" placeholder="0,00" required />
           </div>
         </div>
 
         <div class="alert-box" id="conflictAlert"></div>
-
         <button type="submit" class="btn btn-primary">Salvar Agendamento</button>
       </form>
     </section>
 
-    <!-- LISTA DE AGENDAMENTOS COM BOTÕES DE STATUS AO LADO DO NOME -->
     <section class="card no-print" id="agenda">
       <h2>Agenda & Controle de Presença</h2>
       <div class="filters-row">
@@ -687,11 +639,9 @@
         <input type="date" id="filterDate" />
         <button type="button" class="btn btn-secondary" id="btnShowAllDates">Ver Todos os Dias</button>
       </div>
-
       <div class="appointments-list" id="appointmentsList"></div>
     </section>
 
-    <!-- RELATÓRIO DO DIA / SEMANA / MÊS + IMPRESSÃO PDF (2 OPÇÕES) -->
     <section class="card" id="relatorios">
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
         <h2>Relatório do Período</h2>
@@ -726,7 +676,6 @@
         </table>
       </div>
 
-      <!-- RODAPÉ COM AS DUAS OPÇÕES DE PDF -->
       <div class="pdf-footer-box no-print">
         <div>
           <strong>Exportar / Imprimir PDF:</strong>
@@ -735,16 +684,456 @@
           </div>
         </div>
         <div class="pdf-buttons">
-          <button type="button" class="btn btn-pdf-geral" id="btnPdfGeral">
-            PDF — Relatório Geral (Cliente e Valor)
-          </button>
-          <button type="button" class="btn btn-pdf-fin" id="btnPdfFinanceiro">
-            PDF — Relatório Financeiro
-          </button>
+          <button type="button" class="btn btn-pdf-geral" id="btnPdfGeral">PDF — Relatório Geral (Cliente e Valor)</button>
+          <button type="button" class="btn btn-pdf-fin" id="btnPdfFinanceiro">PDF — Relatório Financeiro</button>
         </div>
       </div>
     </section>
   </div>
 
   <script>
-    (
+    (function () {
+      const STORAGE_KEY = "estudio_manuh_agendamentos_v1";
+      const SUPABASE_CONFIG = {
+        enabled: true,
+        url: "https://axwmbibdyugajbgwppsf.supabase.co",
+        anonKey: "sb_publishable_ahXphScApytUuoMWCygF7g_LUHl23Tb",
+        table: "agendamentos_manuh"
+      };
+
+      const clientNameInput = document.getElementById("clientName");
+      const bookingDateInput = document.getElementById("bookingDate");
+      const horaInput = document.getElementById("horaInput");
+      const minutoInput = document.getElementById("minutoInput");
+      const servicePreset = document.getElementById("servicePreset");
+      const serviceText = document.getElementById("serviceText");
+      const servicePriceInput = document.getElementById("servicePrice");
+      const bookingForm = document.getElementById("bookingForm");
+      const conflictAlert = document.getElementById("conflictAlert");
+      const filterDateInput = document.getElementById("filterDate");
+      const btnShowAllDates = document.getElementById("btnShowAllDates");
+      const appointmentsList = document.getElementById("appointmentsList");
+      const periodSelect = document.getElementById("periodSelect");
+      const reportAnchorDate = document.getElementById("reportAnchorDate");
+      const reportSummaryText = document.getElementById("reportSummaryText");
+      const reportTableBody = document.getElementById("reportTableBody");
+      const btnPdfGeral = document.getElementById("btnPdfGeral");
+      const btnPdfFinanceiro = document.getElementById("btnPdfFinanceiro");
+
+      let showAllDates = false;
+      let currentAppointmentsCache = [];
+
+      function showBanner(msg, isError) {
+        if (!conflictAlert) return;
+        conflictAlert.textContent = msg;
+        conflictAlert.style.display = "block";
+        if (isError) {
+          conflictAlert.style.background = "rgba(239, 68, 68, 0.18)";
+          conflictAlert.style.borderColor = "#ef4444";
+          conflictAlert.style.color = "#fecaca";
+        } else {
+          conflictAlert.style.background = "rgba(34, 197, 94, 0.18)";
+          conflictAlert.style.borderColor = "#22c55e";
+          conflictAlert.style.color = "#dcfce7";
+        }
+      }
+
+      function hideBanner() {
+        if (!conflictAlert) return;
+        conflictAlert.style.display = "none";
+      }
+
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + d;
+      }
+
+      function getHeaders() {
+        return {
+          "apikey": SUPABASE_CONFIG.anonKey,
+          "Content-Type": "application/json",
+          "Prefer": "return=representation"
+        };
+      }
+
+      function normalizeRecord(row) {
+        return {
+          id: String(row.id),
+          clientName: row.clientName || row.client_name || "",
+          date: row.date || "",
+          time: row.time || "",
+          service: row.service || "",
+          price: Number(row.price || 0),
+          status: row.status || "agendado"
+        };
+      }
+
+      function toDbPayload(item) {
+        return {
+          id: String(item.id),
+          client_name: item.clientName,
+          date: item.date,
+          time: item.time,
+          service: item.service,
+          price: Number(item.price || 0),
+          status: item.status || "agendado"
+        };
+      }
+
+      async function fetchCloudAppointments() {
+        if (!SUPABASE_CONFIG.enabled || typeof fetch !== "function") return null;
+        const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
+        const endpoint = base + "/rest/v1/" + SUPABASE_CONFIG.table + "?select=*&order=date.asc,time.asc";
+        const res = await fetch(endpoint, { method: "GET", headers: getHeaders() });
+        const textBody = await res.text();
+        if (!res.ok) throw new Error("HTTP " + res.status + ": " + (textBody || "sem detalhes"));
+        const rows = textBody ? JSON.parse(textBody) : [];
+        return Array.isArray(rows) ? rows.map(normalizeRecord) : [];
+      }
+
+      async function upsertCloudAppointment(item) {
+        if (!SUPABASE_CONFIG.enabled || typeof fetch !== "function") return;
+        const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
+        const endpoint = base + "/rest/v1/" + SUPABASE_CONFIG.table + "?on_conflict=id";
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: Object.assign({}, getHeaders(), { "Prefer": "resolution=merge-duplicates,return=representation" }),
+          body: JSON.stringify(toDbPayload(item))
+        });
+        const textBody = await res.text();
+        if (!res.ok) throw new Error("HTTP " + res.status + ": " + (textBody || "sem detalhes"));
+      }
+
+      async function deleteCloudAppointment(id) {
+        if (!SUPABASE_CONFIG.enabled || typeof fetch !== "function") return;
+        const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
+        const endpoint = base + "/rest/v1/" + SUPABASE_CONFIG.table + "?id=eq." + encodeURIComponent(id);
+        const res = await fetch(endpoint, { method: "DELETE", headers: getHeaders() });
+        const textBody = await res.text();
+        if (!res.ok) throw new Error("HTTP " + res.status + ": " + (textBody || "sem detalhes"));
+      }
+
+      function loadAppointments() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          currentAppointmentsCache = Array.isArray(parsed) ? parsed.map(normalizeRecord) : [];
+          return currentAppointmentsCache;
+        } catch (e) {
+          return currentAppointmentsCache;
+        }
+      }
+
+      function saveAppointments(list) {
+        const normalized = Array.isArray(list) ? list.map(normalizeRecord) : [];
+        currentAppointmentsCache = normalized;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized)); } catch (e) {}
+      }
+
+      async function syncFromCloud() {
+        if (!SUPABASE_CONFIG.enabled) return;
+        try {
+          const cloudList = await fetchCloudAppointments();
+          if (Array.isArray(cloudList)) {
+            currentAppointmentsCache = cloudList;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudList)); } catch (e) {}
+            refreshAll();
+          }
+        } catch (err) {
+          showBanner("Supabase: " + (err && err.message ? err.message : String(err)), true);
+        }
+      }
+
+      function formatBRL(value) {
+        return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function formatDateBR(isoDate) {
+        if (!isoDate) return "";
+        const parts = isoDate.split("-");
+        if (parts.length !== 3) return isoDate;
+        return parts[2] + "/" + parts[1] + "/" + parts[0];
+      }
+
+      if (horaInput && minutoInput) {
+        horaInput.addEventListener("input", function () {
+          horaInput.value = horaInput.value.replace(/\D/g, "").slice(0, 2);
+          if (horaInput.value.length === 2) {
+            let h = parseInt(horaInput.value, 10);
+            if (h > 23) h = 23;
+            horaInput.value = String(h).padStart(2, "0");
+            minutoInput.focus();
+          }
+        });
+        minutoInput.addEventListener("input", function () {
+          minutoInput.value = minutoInput.value.replace(/\D/g, "").slice(0, 2);
+          if (minutoInput.value.length === 2) {
+            let min = parseInt(minutoInput.value, 10);
+            if (min > 59) min = 59;
+            minutoInput.value = String(min).padStart(2, "0");
+          }
+        });
+        minutoInput.addEventListener("keydown", function (e) {
+          if (e.key === "Backspace" && minutoInput.value.length === 0) horaInput.focus();
+        });
+      }
+
+      function getFormattedTime() {
+        if (!horaInput || !minutoInput) return null;
+        const hRaw = horaInput.value.replace(/\D/g, "");
+        const mRaw = minutoInput.value.replace(/\D/g, "");
+        if (!hRaw || !mRaw) return null;
+        const h = Math.min(23, Math.max(0, parseInt(hRaw, 10)));
+        const m = Math.min(59, Math.max(0, parseInt(mRaw, 10)));
+        const hh = String(h).padStart(2, "0");
+        const mm = String(m).padStart(2, "0");
+        horaInput.value = hh;
+        minutoInput.value = mm;
+        return hh + ":" + mm;
+      }
+
+      if (servicePreset && serviceText) {
+        servicePreset.addEventListener("change", function () {
+          if (!servicePreset.value) return;
+          const current = serviceText.value.trim();
+          if (!current) serviceText.value = servicePreset.value;
+          else if (!current.toLowerCase().includes(servicePreset.value.toLowerCase())) {
+            serviceText.value = current + " + " + servicePreset.value;
+          }
+          serviceText.focus();
+        });
+      }
+
+      function getFilteredByPeriod(appointments, period, anchorISO) {
+        const parts = (anchorISO || getTodayISO()).split("-").map(Number);
+        const anchor = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+        if (period === "dia") return appointments.filter(function (a) { return a.date === anchorISO; });
+        if (period === "mes") {
+          const prefix = parts[0] + "-" + String(parts[1] || 1).padStart(2, "0") + "-";
+          return appointments.filter(function (a) { return a.date.indexOf(prefix) === 0; });
+        }
+        const dayOfWeek = anchor.getDay();
+        const start = new Date(anchor);
+        start.setDate(anchor.getDate() - dayOfWeek);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        end.setHours(23, 59, 59, 999);
+        return appointments.filter(function (a) {
+          const ap = a.date.split("-").map(Number);
+          const dt = new Date(ap[0], (ap[1] || 1) - 1, ap[2] || 1, 12, 0, 0);
+          return dt >= start && dt <= end;
+        });
+      }
+
+      function renderNextClient(appointments) {
+        const now = new Date();
+        const upcoming = appointments
+          .filter(function (a) { return a.status === "agendado"; })
+          .map(function (a) {
+            const dp = a.date.split("-").map(Number);
+            const tp = a.time.split(":").map(Number);
+            return Object.assign({}, a, { dt: new Date(dp[0], (dp[1] || 1) - 1, dp[2] || 1, tp[0] || 0, tp[1] || 0, 0) });
+          })
+          .sort(function (a, b) { return a.dt - b.dt; });
+        const next = upcoming.find(function (item) { return item.dt >= now; }) || upcoming[0];
+        const nameEl = document.getElementById("nextClientName");
+        const metaEl = document.getElementById("nextClientMeta");
+        if (!nameEl || !metaEl) return;
+        if (!next) {
+          nameEl.textContent = "Nenhum cliente agendado";
+          metaEl.textContent = "Sem próximos atendimentos pendentes no momento";
+          return;
+        }
+        nameEl.textContent = next.clientName;
+        metaEl.textContent = formatDateBR(next.date) + " às " + next.time + " • " + next.service + " • " + formatBRL(next.price);
+      }
+
+      function renderStatsAndReport(appointments) {
+        const todayISO = getTodayISO();
+        const currentMonthPrefix = todayISO.slice(0, 7);
+        const concluidosHoje = appointments.filter(function (a) { return a.date === todayISO && a.status === "concluido"; }).length;
+        const concluidosMes = appointments.filter(function (a) { return a.date.indexOf(currentMonthPrefix) === 0 && a.status === "concluido"; }).length;
+
+        const countHojeEl = document.getElementById("countHoje");
+        const countMesEl = document.getElementById("countMes");
+        if (countHojeEl) countHojeEl.textContent = concluidosHoje;
+        if (countMesEl) countMesEl.textContent = concluidosMes;
+
+        const period = periodSelect ? periodSelect.value : "mes";
+        const anchor = (reportAnchorDate && reportAnchorDate.value) ? reportAnchorDate.value : todayISO;
+        const periodItems = getFilteredByPeriod(appointments, period, anchor).sort(function (a, b) {
+          return (a.date + " " + a.time).localeCompare(b.date + " " + b.time);
+        });
+
+        let totalConcluido = 0, totalAgendado = 0, qtdConcluido = 0, qtdFaltou = 0;
+        periodItems.forEach(function (item) {
+          const val = Number(item.price || 0);
+          if (item.status === "concluido") { totalConcluido += val; qtdConcluido += 1; }
+          else if (item.status === "agendado") { totalAgendado += val; }
+          else if (item.status === "faltou") { qtdFaltou += 1; }
+        });
+
+        const valConcEl = document.getElementById("valorConcluidoPeriod");
+        const valAgEl = document.getElementById("valorAgendadoPeriod");
+        if (valConcEl) valConcEl.textContent = formatBRL(totalConcluido);
+        if (valAgEl) valAgEl.textContent = formatBRL(totalAgendado);
+
+        if (reportSummaryText) {
+          reportSummaryText.textContent = "Período: " + period.toUpperCase() + " • Registros: " + periodItems.length + " • Concluídos: " + qtdConcluido + " • Faltas: " + qtdFaltou;
+        }
+
+        if (reportTableBody) {
+          if (!periodItems.length) {
+            reportTableBody.innerHTML = '<tr><td colspan="6" style="color: var(--muted);">Nenhum registro no período selecionado.</td></tr>';
+          } else {
+            reportTableBody.innerHTML = periodItems.map(function (item) {
+              return "<tr><td>" + formatDateBR(item.date) + "</td><td>" + item.time + "</td><td>" + item.clientName + "</td><td>" + item.service + "</td><td>" + item.status + "</td><td>" + formatBRL(item.price) + "</td></tr>";
+            }).join("");
+          }
+        }
+      }
+
+      function renderAppointments(appointments) {
+        if (!appointmentsList) return;
+        const selectedDate = filterDateInput ? filterDateInput.value : "";
+        const list = (showAllDates || !selectedDate) ? appointments.slice() : appointments.filter(function (a) { return a.date === selectedDate; });
+        list.sort(function (a, b) { return (a.date + " " + a.time).localeCompare(b.date + " " + b.time); });
+        if (!list.length) {
+          appointmentsList.innerHTML = '<div style="color: var(--muted);">Nenhum agendamento encontrado.</div>';
+          return;
+        }
+        appointmentsList.innerHTML = list.map(function (a) {
+          const status = a.status || "agendado";
+          return (
+            '<div class="appt-item status-' + status + '">' +
+              '<div class="appt-main">' +
+                '<div class="appt-client-line"><span>' + a.clientName + '</span><span class="status-pill pill-' + status + '">' + status + '</span></div>' +
+                '<div class="appt-sub">' + formatDateBR(a.date) + ' às ' + a.time + ' • ' + a.service + ' • ' + formatBRL(a.price) + '</div>' +
+              '</div>' +
+              '<div class="appt-actions">' +
+                '<button type="button" class="btn-status btn-s-agendado" data-action="status" data-id="' + a.id + '" data-status="agendado">Agendado</button>' +
+                '<button type="button" class="btn-status btn-s-concluido" data-action="status" data-id="' + a.id + '" data-status="concluido">Concluído</button>' +
+                '<button type="button" class="btn-status btn-s-faltou" data-action="status" data-id="' + a.id + '" data-status="faltou">Faltou</button>' +
+                '<button type="button" class="btn-del" data-action="delete" data-id="' + a.id + '">Excluir</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function refreshAll() {
+        const list = loadAppointments();
+        renderNextClient(list);
+        renderAppointments(list);
+        renderStatsAndReport(list);
+      }
+
+      if (bookingForm) {
+        bookingForm.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          hideBanner();
+          const formattedTime = getFormattedTime();
+          if (!formattedTime) {
+            showBanner("Preencha hora e minuto válidos (00-23 / 00-59).", true);
+            return;
+          }
+          const item = {
+            id: String(Date.now()),
+            clientName: clientNameInput.value.trim(),
+            date: bookingDateInput.value,
+            time: formattedTime,
+            service: serviceText.value.trim(),
+            price: Number(servicePriceInput.value || 0),
+            status: "agendado"
+          };
+          const list = loadAppointments();
+          list.push(item);
+          saveAppointments(list);
+          refreshAll();
+          try {
+            await upsertCloudAppointment(item);
+            showBanner("Agendamento salvo e sincronizado.", false);
+          } catch (err) {
+            showBanner("Salvo localmente; erro ao sincronizar: " + (err && err.message ? err.message : String(err)), true);
+          }
+          bookingForm.reset();
+          if (bookingDateInput) bookingDateInput.value = getTodayISO();
+        });
+      }
+
+      if (appointmentsList) {
+        appointmentsList.addEventListener("click", async function (e) {
+          const btn = e.target.closest("button");
+          if (!btn) return;
+          const action = btn.getAttribute("data-action");
+          const id = btn.getAttribute("data-id");
+          if (!id) return;
+          const list = loadAppointments();
+          if (action === "status") {
+            const nextStatus = btn.getAttribute("data-status");
+            const target = list.find(function (a) { return String(a.id) === String(id); });
+            if (!target) return;
+            target.status = nextStatus;
+            saveAppointments(list);
+            refreshAll();
+            try { await upsertCloudAppointment(target); }
+            catch (err) { showBanner("Erro ao atualizar status na nuvem: " + (err && err.message ? err.message : String(err)), true); }
+          } else if (action === "delete") {
+            const filtered = list.filter(function (a) { return String(a.id) !== String(id); });
+            saveAppointments(filtered);
+            refreshAll();
+            try { await deleteCloudAppointment(id); }
+            catch (err) { showBanner("Erro ao excluir na nuvem: " + (err && err.message ? err.message : String(err)), true); }
+          }
+        });
+      }
+
+      if (filterDateInput) filterDateInput.addEventListener("change", function () { showAllDates = false; refreshAll(); });
+      if (btnShowAllDates) btnShowAllDates.addEventListener("click", function () { showAllDates = true; refreshAll(); });
+      if (periodSelect) periodSelect.addEventListener("change", refreshAll);
+      if (reportAnchorDate) reportAnchorDate.addEventListener("change", refreshAll);
+
+      function openPrintReport(mode) {
+        const list = loadAppointments();
+        const period = periodSelect ? periodSelect.value : "mes";
+        const anchor = (reportAnchorDate && reportAnchorDate.value) ? reportAnchorDate.value : getTodayISO();
+        const items = getFilteredByPeriod(list, period, anchor).sort(function (a, b) { return (a.date + " " + a.time).localeCompare(b.date + " " + b.time); });
+        const total = items.reduce(function (acc, item) { return acc + (item.status === "concluido" ? Number(item.price || 0) : 0); }, 0);
+        const title = mode === "financeiro" ? "Relatório Financeiro — Estúdio MANOELA ALMEIDA" : "Relatório Geral (Cliente e Valor) — Estúdio MANOELA ALMEIDA";
+        const rowsHtml = items.map(function (item) {
+          if (mode === "financeiro") return "<tr><td>" + formatDateBR(item.date) + "</td><td>" + item.status + "</td><td>" + formatBRL(item.price) + "</td></tr>";
+          return "<tr><td>" + formatDateBR(item.date) + "</td><td>" + item.time + "</td><td>" + item.clientName + "</td><td>" + item.service + "</td><td>" + formatBRL(item.price) + "</td></tr>";
+        }).join("");
+        const headersHtml = mode === "financeiro" ? "<tr><th>Data</th><th>Status</th><th>Valor (R$)</th></tr>" : "<tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Serviço</th><th>Valor (R$)</th></tr>";
+        const win = window.open("", "_blank");
+        if (!win) { window.print(); return; }
+        win.document.write(
+          "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>" + title + "</title>" +
+          "<style>body{font-family:Arial,sans-serif;padding:24px;color:#111;}table{width:100%;border-collapse:collapse;margin-top:16px;}th,td{border:1px solid #ccc;padding:8px;text-align:left;}h1{font-size:18px;}</style></head><body>" +
+          "<h1>" + title + "</h1><p>Período: " + period.toUpperCase() + " • Data base: " + formatDateBR(anchor) + "</p>" +
+          "<table><thead>" + headersHtml + "</thead><tbody>" + rowsHtml + "</tbody></table>" +
+          "<p style='margin-top:14px;'><strong>Total Concluído: " + formatBRL(total) + "</strong></p></body></html>"
+        );
+        win.document.close();
+        win.focus();
+        win.print();
+      }
+
+      if (btnPdfGeral) btnPdfGeral.addEventListener("click", function () { openPrintReport("geral"); });
+      if (btnPdfFinanceiro) btnPdfFinanceiro.addEventListener("click", function () { openPrintReport("financeiro"); });
+
+      const today = getTodayISO();
+      if (bookingDateInput) bookingDateInput.value = today;
+      if (filterDateInput) filterDateInput.value = today;
+      if (reportAnchorDate) reportAnchorDate.value = today;
+
+      refreshAll();
+      syncFromCloud();
+    })();
+  </script>
+</body>
+</html>
