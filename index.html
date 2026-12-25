@@ -783,11 +783,20 @@
         };
       }
 
+      function getAuthHeaders() {
+        return {
+          "apikey": SUPABASE_CONFIG.anonKey,
+          "Authorization": "Bearer " + SUPABASE_CONFIG.anonKey,
+          "Content-Type": "application/json",
+          "Prefer": "return=representation"
+        };
+      }
+
       async function fetchCloudAppointments() {
         if (!SUPABASE_CONFIG.enabled || typeof fetch !== "function") return null;
         const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
         const endpoint = base + "/rest/v1/" + SUPABASE_CONFIG.table + "?select=*&order=date.asc,time.asc";
-        const res = await fetch(endpoint, { method: "GET", headers: getHeaders() });
+        const res = await fetch(endpoint, { method: "GET", headers: getAuthHeaders(), cache: "no-store" });
         const textBody = await res.text();
         if (!res.ok) throw new Error("HTTP " + res.status + ": " + (textBody || "sem detalhes"));
         const rows = textBody ? JSON.parse(textBody) : [];
@@ -800,7 +809,7 @@
         const endpoint = base + "/rest/v1/" + SUPABASE_CONFIG.table + "?on_conflict=id";
         const res = await fetch(endpoint, {
           method: "POST",
-          headers: Object.assign({}, getHeaders(), { "Prefer": "resolution=merge-duplicates,return=representation" }),
+          headers: Object.assign({}, getAuthHeaders(), { "Prefer": "resolution=merge-duplicates,return=representation" }),
           body: JSON.stringify(toDbPayload(item))
         });
         const textBody = await res.text();
@@ -811,7 +820,7 @@
         if (!SUPABASE_CONFIG.enabled || typeof fetch !== "function") return;
         const base = SUPABASE_CONFIG.url.replace(/\/+$/, "");
         const endpoint = base + "/rest/v1/" + SUPABASE_CONFIG.table + "?id=eq." + encodeURIComponent(id);
-        const res = await fetch(endpoint, { method: "DELETE", headers: getHeaders() });
+        const res = await fetch(endpoint, { method: "DELETE", headers: getAuthHeaders() });
         const textBody = await res.text();
         if (!res.ok) throw new Error("HTTP " + res.status + ": " + (textBody || "sem detalhes"));
       }
@@ -838,12 +847,25 @@
         try {
           const cloudList = await fetchCloudAppointments();
           if (Array.isArray(cloudList)) {
-            currentAppointmentsCache = cloudList;
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudList)); } catch (e) {}
+            const localList = loadAppointments();
+            const mapById = new Map();
+            cloudList.forEach(function (item) { mapById.set(String(item.id), item); });
+            // Se houver itens locais que ainda não existem na nuvem, tenta subir
+            for (let i = 0; i < localList.length; i++) {
+              const loc = localList[i];
+              if (!mapById.has(String(loc.id))) {
+                mapById.set(String(loc.id), loc);
+                try { await upsertCloudAppointment(loc); } catch (e) {}
+              }
+            }
+            const merged = Array.from(mapById.values());
+            currentAppointmentsCache = merged;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch (e) {}
             refreshAll();
+            hideBanner();
           }
         } catch (err) {
-          showBanner("Supabase: " + (err && err.message ? err.message : String(err)), true);
+          showBanner("Supabase (sem sincronizar PC/celular): " + (err && err.message ? err.message : String(err)), true);
         }
       }
 
@@ -1133,6 +1155,12 @@
 
       refreshAll();
       syncFromCloud();
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) syncFromCloud();
+      });
+      setInterval(function () {
+        if (!document.hidden) syncFromCloud();
+      }, 20000);
     })();
   </script>
 </body>
