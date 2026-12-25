@@ -547,7 +547,7 @@
     <header class="top-bar no-print" id="menu">
       <div class="brand-menu">
         <div>
-          <div class="brand-title"><span class="estudio-normal">ESTÚDIO</span> <span class="manuh-luz">MANOELA ALMEIDA</span></div>
+          <div class="brand-title"><span class="estudio-normal">ESTÚDIO</span> <span class="manuh-luz">MANUELA ALMEIDA</span></div>
           <div class="brand-sub">Salão de Beleza • Gestão de Agenda, Serviços e Relatórios</div>
         </div>
         <nav class="nav-links">
@@ -1103,7 +1103,7 @@
         const anchor = (reportAnchorDate && reportAnchorDate.value) ? reportAnchorDate.value : getTodayISO();
         const items = getFilteredByPeriod(list, period, anchor).sort(function (a, b) { return (a.date + " " + a.time).localeCompare(b.date + " " + b.time); });
         const total = items.reduce(function (acc, item) { return acc + (item.status === "concluido" ? Number(item.price || 0) : 0); }, 0);
-        const title = mode === "financeiro" ? "Relatório Financeiro — Estúdio MANOELA ALMEIDA" : "Relatório Geral (Cliente e Valor) — Estúdio MANOELA ALMEIDA";
+        const title = mode === "financeiro" ? "Relatório Financeiro — Estúdio MANUELA ALMEIDA" : "Relatório Geral (Cliente e Valor) — Estúdio MANUELA ALMEIDA";
         const rowsHtml = items.map(function (item) {
           if (mode === "financeiro") return "<tr><td>" + formatDateBR(item.date) + "</td><td>" + item.status + "</td><td>" + formatBRL(item.price) + "</td></tr>";
           return "<tr><td>" + formatDateBR(item.date) + "</td><td>" + item.time + "</td><td>" + item.clientName + "</td><td>" + item.service + "</td><td>" + formatBRL(item.price) + "</td></tr>";
